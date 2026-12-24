@@ -21,7 +21,7 @@ const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}cat
 let cart=load('brasa-cart-v1',[]);if(!Array.isArray(cart))cart=[];
 cart=cart.filter(x=>products.some(p=>p.id===x.id)&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<=99&&Array.isArray(x.extras));
 let category='Todos',selected=null,qty=1,toastTimer;
-let whatsapp=load('brasa-whatsapp',config.whatsapp)||'';
+const whatsapp=String(config.whatsapp||'').replace(/\D/g,'');
 const pos=id=>((id-1)%3)*50+'% '+Math.floor((id-1)/3)*50+'%';
 const esc=value=>String(value??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2700)}
@@ -50,8 +50,5 @@ const openCart=()=>{renderCart();$('cartDialog').showModal()};
 $('cartNav').onclick=openCart;$('mobileCart').onclick=openCart;$('closeCart').onclick=()=>$('cartDialog').close();
 const validPhone=phone=>/^55\d{10,11}$/.test(phone);
 function orderMessage(){const lines=['Olá, Brasa Burger! Gostaria de fazer um pedido:','',...cart.flatMap(x=>[x.qty+'x '+products.find(p=>p.id===x.id).name+' — '+money(unit(x)*x.qty),...x.extras.map(i=>'  + '+extras[i].name+' ('+money(extras[i].price)+' cada)'),...(x.notes?['  Obs.: '+x.notes]:[])]),'','Subtotal: '+money(subtotal()),'Entrega/retirada: '+money(fee()),'TOTAL: '+money(subtotal()+fee()),'','Nome: '+$('customer').value.trim(),'Recebimento: '+(mode()==='delivery'?'Entrega':'Retirada'),...(mode()==='delivery'?['Endereço: '+$('address').value.trim()]:[]),'Pagamento: '+$('payment').value,...($('orderNotes').value.trim()?['Observações: '+$('orderNotes').value.trim()]:[])];return lines.join('\n')}
-$('checkout').addEventListener('submit',e=>{e.preventDefault();if(!cart.length)return;if(!validPhone(whatsapp)){toast('Configure o WhatsApp oficial da loja.');openConfig();return}window.open('https://wa.me/'+whatsapp+'?text='+encodeURIComponent(orderMessage()),'_blank','noopener,noreferrer')});
-function openConfig(){$('phone').value=whatsapp;$('configDialog').showModal()}
-$('closeConfig').onclick=()=>$('configDialog').close();
-$('configForm').addEventListener('submit',e=>{e.preventDefault();const phone=$('phone').value.replace(/\D/g,'');if(!validPhone(phone)){toast('Use 55 + DDD + número brasileiro válido.');return}whatsapp=phone;save('brasa-whatsapp',phone);$('configDialog').close();toast('Número salvo neste navegador.')});
+$('checkout').addEventListener('submit',e=>{e.preventDefault();if(!cart.length)return;if(!validPhone(whatsapp)){toast('WhatsApp da loja indisponível. Tente novamente mais tarde.');return}window.location.assign('https://wa.me/'+whatsapp+'?text='+encodeURIComponent(orderMessage()))});
 renderTabs();renderProducts();renderCart();
