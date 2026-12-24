@@ -35,6 +35,13 @@ $('loginForm').addEventListener('submit',async e=>{
   }catch{loginError('Não foi possível conectar. Tente novamente.')}finally{$('loginButton').disabled=false;$('password').value=''}
 });
 $('logout').onclick=async()=>{await client?.auth.signOut();logoutUi()};
+function contactMarkup(o){
+  const phone=String(o.customer_whatsapp||'');
+  if(!/^55[1-9][0-9][0-9]{8,9}$/.test(phone))return '<div><b>WhatsApp:</b> Não informado (pedido anterior)</div>';
+  const local=phone.slice(2),formatted='+55 ('+local.slice(0,2)+') '+local.slice(2,-4)+'-'+local.slice(-4);
+  const message='Olá, '+o.customer+'! Aqui é da Brasa Burger, sobre seu pedido #'+o.id.slice(0,8).toUpperCase()+'.';
+  return '<div class="order-contact"><span><b>WhatsApp:</b> '+esc(formatted)+'</span><a class="contact-button" href="https://wa.me/'+phone+'?text='+encodeURIComponent(message).replace(/'/g,'%27')+'" target="_blank" rel="noopener noreferrer">Conversar no WhatsApp</a></div>';
+}
 function renderOrders(){
   const day=today();const todayRows=orders.filter(o=>new Date(o.created_at).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})===day);
   $('metricNew').textContent=orders.filter(o=>o.status==='recebido').length;
@@ -44,7 +51,7 @@ function renderOrders(){
   const filter=$('statusFilter').value;const visible=orders.filter(o=>filter==='all'||o.status===filter);
   $('orderList').innerHTML=visible.length?visible.map(o=>{
     const items=Array.isArray(o.items)?o.items:[];
-    return '<article class="order"><div class="order-head"><div><h3>'+esc(o.customer)+'</h3><small>#'+esc(o.id.slice(0,8).toUpperCase())+' • '+esc(dateStr(o.created_at))+'</small></div><span class="status-label '+esc(o.status)+'">'+esc(statusLabels[o.status]||o.status)+'</span></div><ul class="order-items">'+items.map(i=>'<li><b>'+esc(i.qty)+'× '+esc(i.name)+'</b><small>'+esc(money(i.qty*i.unit_price))+'</small>'+((i.extras||[]).length?'<small>Adicionais: '+esc(i.extras.map(x=>x.name).join(', '))+'</small>':'')+(i.notes?'<small>Obs.: '+esc(i.notes)+'</small>':'')+'</li>').join('')+'</ul><div class="order-details"><div><b>Recebimento:</b> '+(o.delivery_mode==='delivery'?'Entrega':'Retirada')+'</div>'+(o.delivery_mode==='delivery'?'<div><b>Endereço:</b> '+esc(o.address)+'</div>':'')+'<div><b>Pagamento:</b> '+esc(o.payment)+'</div>'+(o.notes?'<div><b>Observação:</b> '+esc(o.notes)+'</div>':'')+'<div><b>Taxa:</b> '+money(o.delivery_fee)+'</div></div><div class="order-total"><span>Total</span><span>'+money(o.total)+'</span></div><label class="field">Alterar status<select data-order-id="'+esc(o.id)+'">'+Object.entries(statusLabels).map(([value,label])=>'<option value="'+value+'" '+(value===o.status?'selected':'')+'>'+label+'</option>').join('')+'</select></label></article>'
+    return '<article class="order"><div class="order-head"><div><h3>'+esc(o.customer)+'</h3><small>#'+esc(o.id.slice(0,8).toUpperCase())+' • '+esc(dateStr(o.created_at))+'</small></div><span class="status-label '+esc(o.status)+'">'+esc(statusLabels[o.status]||o.status)+'</span></div><ul class="order-items">'+items.map(i=>'<li><b>'+esc(i.qty)+'× '+esc(i.name)+'</b><small>'+esc(money(i.qty*i.unit_price))+'</small>'+((i.extras||[]).length?'<small>Adicionais: '+esc(i.extras.map(x=>x.name).join(', '))+'</small>':'')+(i.notes?'<small>Obs.: '+esc(i.notes)+'</small>':'')+'</li>').join('')+'</ul><div class="order-details">'+contactMarkup(o)+'<div><b>Recebimento:</b> '+(o.delivery_mode==='delivery'?'Entrega':'Retirada')+'</div>'+(o.delivery_mode==='delivery'?'<div><b>Endereço:</b> '+esc(o.address)+'</div>':'')+'<div><b>Pagamento:</b> '+esc(o.payment)+'</div>'+(o.notes?'<div><b>Observação:</b> '+esc(o.notes)+'</div>':'')+'<div><b>Taxa:</b> '+money(o.delivery_fee)+'</div></div><div class="order-total"><span>Total</span><span>'+money(o.total)+'</span></div><label class="field">Alterar status<select data-order-id="'+esc(o.id)+'">'+Object.entries(statusLabels).map(([value,label])=>'<option value="'+value+'" '+(value===o.status?'selected':'')+'>'+label+'</option>').join('')+'</select></label></article>'
   }).join(''):'<div class="empty">Nenhum pedido neste filtro.</div>';
 }
 async function fetchOrders(){

@@ -203,3 +203,18 @@ dialog p { color: var(--muted); }
 }
 .cart-dialog { max-width: 100%; }
 .tabs { scrollbar-color: #665d50 transparent; }
+
+/* Confirmação direta do pedido */
+.confirm-order{width:100%;background:var(--green);color:#0e2417}
+.confirm-order:disabled{opacity:.65;cursor:wait}
+.phone-hint{color:var(--muted);font-weight:400;font-size:.8rem;line-height:1.4}
+.checkout-error{padding:12px 14px;border:1px solid #81493a;background:#301b16;color:#ffb6a6;border-radius:10px;margin:12px 0;font-size:.9rem;line-height:1.5}
+.success-dialog{width:min(440px,calc(100% - 32px));padding:clamp(22px,5vw,36px);text-align:center}
+.success-mark{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;margin:0 auto 18px;background:#123524;color:#46de88;font-size:36px;font-weight:800;border:1px solid #286b49}
+.success-dialog h2{margin:0 0 10px;font-size:clamp(1.6rem,5vw,2.1rem)}
+.success-description{color:var(--muted);line-height:1.55;margin:0 0 20px}
+.success-receipt{background:#111;border:1px solid var(--border);border-radius:12px;padding:16px;margin:0 0 20px;text-align:left}
+.success-receipt>div{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.success-receipt>div+div{border-top:1px solid var(--border);margin-top:12px;padding-top:12px}
+.success-receipt span{font-size:.9rem;color:var(--muted)}
+.success-receipt strong{color:var(--amber,#ffb84f)}
