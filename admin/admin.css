@@ -65,3 +65,18 @@
 #photoFeedback.error,#editError{color:#ff9f8e}
 #editError{margin:12px 0;font-size:14px;line-height:1.45}
 @media(max-width:500px){.catalog-thumb.product-photo{width:58px}.catalog-product-info{gap:9px}.photo-editor{padding:10px}}
+
+/* Ações de produto e confirmação de exclusão */
+.catalog-actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.danger-outline,.danger-button{font-weight:750;min-height:42px;border-radius:9px;padding:10px 14px}
+.danger-outline{background:#281c1c;border:1px solid #75413d;color:#ffa9a1}
+.danger-outline:hover{background:#482626;border-color:#bd625a;color:#fff1ef}
+.danger-button{background:#bc3d3a;color:white;border:1px solid #e25c57}
+.danger-button:hover{background:#a92f2c}
+.danger-button:disabled,.danger-outline:disabled{opacity:.6;cursor:wait}
+.delete-product-dialog{width:min(470px,calc(100% - 28px));padding:24px}
+.delete-product-dialog p{line-height:1.55}
+#deleteProductError{color:#ff9f8e}
+.delete-product-dialog strong{color:var(--text);overflow-wrap:anywhere}
+.delete-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap}
+@media(max-width:500px){.catalog-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.catalog-entry .catalog-actions button{grid-column:auto;width:100%}.delete-actions>*{flex:1}.delete-product-dialog{padding:18px}}
