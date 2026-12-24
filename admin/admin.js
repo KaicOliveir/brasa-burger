@@ -130,10 +130,38 @@ async function fetchProducts(){
   if(!authorized)return;
   catalog=data||[];$('catalogList').innerHTML=catalog.map(p=>'<article class="catalog-entry"><div class="catalog-product-info"><div class="catalog-thumb product-photo" style="--pos:'+window.BRASA_IMAGES.position(p)+'" aria-hidden="true">'+window.BRASA_IMAGES.markup(p)+'</div><div class="catalog-product-copy"><strong>'+esc(p.name)+'</strong><p>'+esc(p.category)+' • '+(p.active?'Disponível':'Indisponível')+'</p></div></div><strong class="price">'+money(p.price)+'</strong><button class="secondary" data-product-id="'+p.id+'">Editar</button></article>').join('')||'<div class="empty">Nenhum produto cadastrado.</div>';
 }
+const standardCategories=['Hambúrgueres','Combos','Porções','Bebidas'];
+const categoryKey=name=>String(name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+function productCategories(){
+  const all=[...new Set([...standardCategories,...catalog.map(p=>p.category).filter(Boolean)])];
+  return [...standardCategories,...all.filter(c=>!standardCategories.includes(c)).sort((a,b)=>a.localeCompare(b,'pt-BR'))];
+}
+function refreshCategorySelect(selected){
+  const list=[...new Set([...productCategories(),...(selected?[selected]:[])])];
+  $('productCategory').innerHTML=list.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'<option value="__new__">+ Nova categoria</option>';
+  $('productCategory').value=selected||standardCategories[0];
+  $('newCategoryName').value='';$('newCategoryName').setCustomValidity('');toggleNewCategory();
+}
+function toggleNewCategory(){
+  const custom=$('productCategory').value==='__new__';
+  $('newCategoryField').hidden=!custom;$('newCategoryName').required=custom;
+  $('newCategoryName').setCustomValidity('');
+  if(custom)$('newCategoryName').focus();
+}
+$('productCategory').addEventListener('change',toggleNewCategory);
+$('newCategoryName').addEventListener('input',()=>{$('newCategoryName').setCustomValidity('');productError()});
+function selectedProductCategory(){
+  if($('productCategory').value!=='__new__')return $('productCategory').value;
+  const input=$('newCategoryName'),value=input.value.trim().replace(/\s+/g,' ');
+  if(value.length<2||value.length>40||!/[\p{L}\p{N}]/u.test(value)||['todos','__new__'].includes(categoryKey(value))||/[\x00-\x1f\x7f]/.test(value)){
+    input.setCustomValidity('Informe um nome de categoria válido, de 2 a 40 caracteres, diferente de Todos.');input.reportValidity();return null;
+  }
+  return productCategories().find(c=>categoryKey(c)===categoryKey(value))||value;
+}
 function editProduct(p){
   if(!authorized||productSaving)return;
   editing=p?.id??null;clearFileSelection();draftPhotoPath=window.BRASA_IMAGES.validPath(p?.image_path)?p.image_path:null;
-  $('editTitle').textContent=p?'Editar produto':'Novo produto';$('productName').value=p?.name||'';$('productCategory').value=p?.category||'Hambúrgueres';$('productPrice').value=p?(p.price/100).toFixed(2):'';$('productDescription').value=p?.description||'';$('productPhoto').value=p?.photo_position||1;$('productActive').checked=p?.active??true;
+  $('editTitle').textContent=p?'Editar produto':'Novo produto';$('productName').value=p?.name||'';refreshCategorySelect(p?.category||standardCategories[0]);$('productPrice').value=p?(p.price/100).toFixed(2):'';$('productDescription').value=p?.description||'';$('productPhoto').value=p?.photo_position||1;$('productActive').checked=p?.active??true;
   productError();photoFeedback(draftPhotoPath?'Foto personalizada cadastrada.':'Foto ilustrativa selecionada.');updatePhotoPreview();$('productEditor').showModal();
 }
 $('newProduct').onclick=()=>editProduct(null);
@@ -154,9 +182,10 @@ $('useIllustration').onclick=()=>{if(productSaving)return;clearFileSelection();d
 $('catalogList').addEventListener('click',e=>{const b=e.target.closest('[data-product-id]');if(b)editProduct(catalog.find(p=>p.id===Number(b.dataset.productId)))});
 $('editForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!authorized||productSaving)return;
+  const chosenCategory=selectedProductCategory();if(!chosenCategory)return;
   productSaving=true;const b=e.submitter||$('editForm').querySelector('button[type=submit]');b.disabled=true;b.textContent='Salvando produto…';productError();
   const controls=[...$('editForm').querySelectorAll('input,select,textarea,button')].filter(el=>el!==b);controls.forEach(el=>el.disabled=true);
-  const payload={name:$('productName').value.trim(),category:$('productCategory').value,price:Math.round(Number($('productPrice').value)*100),description:$('productDescription').value.trim(),photo_position:Number($('productPhoto').value),active:$('productActive').checked,image_path:draftPhotoPath};
+  const payload={name:$('productName').value.trim(),category:chosenCategory,price:Math.round(Number($('productPrice').value)*100),description:$('productDescription').value.trim(),photo_position:Number($('productPhoto').value),active:$('productActive').checked,image_path:draftPhotoPath};
   try{
     if(photoFile){
       if(!uploadedDraftPath){

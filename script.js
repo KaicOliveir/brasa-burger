@@ -12,8 +12,9 @@ let products=[
 {id:9,name:'Refrigerante Cola',category:'Bebidas',price:690,description:'Refrigerante sabor cola, servido gelado. Lata de 350 ml.'}
 ];
 let extras=[{name:'Cheddar extra',price:350},{name:'Bacon crocante',price:500},{name:'Carne extra',price:900},{name:'Molho da casa',price:200}];
-const categories=['Todos','Hambúrgueres','Combos','Porções','Bebidas'];
-const icons=['✦','🍔','🍟','🥔','🥤'];
+const defaultCategories=['Hambúrgueres','Combos','Porções','Bebidas'];
+const categoryIcons={'Todos':'✦','Hambúrgueres':'🍔','Combos':'🍟','Porções':'🥔','Bebidas':'🥤','Pizzas':'🍕','Sobremesas':'🍰'};
+function availableCategories(){const names=[...new Set(products.map(p=>p.category).filter(c=>typeof c==='string'&&c&&c.toLocaleLowerCase('pt-BR')!=='todos'))];return ['Todos',...defaultCategories.filter(c=>names.includes(c)),...names.filter(c=>!defaultCategories.includes(c)).sort((a,b)=>a.localeCompare(b,'pt-BR'))];}
 const $=id=>document.getElementById(id);
 const money=cents=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(cents/100);
 const load=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
@@ -25,7 +26,7 @@ let category='Todos',selected=null,qty=1,toastTimer;
 const pos=id=>window.BRASA_IMAGES.position(products.find(p=>p.id===id));
 const esc=value=>String(value??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2700)}
-function renderTabs(){$('tabs').innerHTML=categories.map((c,i)=>'<button class="tab '+(c===category?'active':'')+'" data-category="'+c+'" aria-pressed="'+(c===category)+'">'+icons[i]+' '+c+'</button>').join('')}
+function renderTabs(){const categories=availableCategories();if(!categories.includes(category))category='Todos';$('tabs').innerHTML=categories.map(c=>'<button class="tab '+(c===category?'active':'')+'" data-category="'+esc(c)+'" aria-pressed="'+(c===category)+'">'+(Object.hasOwn(categoryIcons,c)?categoryIcons[c]:'🍽️')+' '+esc(c)+'</button>').join('')}
 function renderProducts(){const search=$('search').value.trim().toLocaleLowerCase('pt-BR');const list=products.filter(p=>(category==='Todos'||category===p.category)&&(p.name+' '+p.description).toLocaleLowerCase('pt-BR').includes(search));$('products').innerHTML=list.length?list.map(p=>'<article class="product"><div class="product-photo" style="--pos:'+pos(p.id)+'" role="img" aria-label="'+esc(p.name)+'">'+window.BRASA_IMAGES.markup(p)+(p.tag?'<span class="tag">'+esc(p.tag)+'</span>':'')+'</div><div class="product-info"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><div class="product-bottom"><span class="price">'+money(p.price)+'</span><button class="add" data-product="'+p.id+'">+ Adicionar</button></div></div></article>').join(''):'<div class="empty">Nenhum produto encontrado. Tente outra busca.</div>'}
 $('tabs').addEventListener('click',e=>{const button=e.target.closest('[data-category]');if(button){category=button.dataset.category;renderTabs();renderProducts()}});
 $('search').addEventListener('input',renderProducts);
@@ -72,10 +73,10 @@ async function fetchCatalog(initial=false){
     shopOpen=settings.data.is_open; config.deliveryFee=settings.data.delivery_fee/100;
     if(initial)cart=savedCart;
     const initialCount=count();
-    cart=cart.filter(item=>products.some(p=>p.id===item.id)).map(item=>({...item,extras:item.extras.filter(id=>extras[id])}));
+    cart=cart.filter(item=>products.some(p=>p.id===item.id)).map(item=>({...item,extras:['Hambúrgueres','Combos'].includes(products.find(p=>p.id===item.id).category)?item.extras.filter(id=>extras[id]):[]}));
     if(initialCount!==count())toast('Alguns produtos ficaram indisponíveis e foram removidos do pedido.');
     $('shopStatus').hidden=shopOpen;$('shopStatus').textContent='Loja fechada no momento';
-    backendAvailable=true;renderProducts();persist();return true;
+    backendAvailable=true;renderTabs();renderProducts();persist();return true;
   }catch{backendAvailable=false;return false}finally{loadingCatalog=false}
 }
 $('checkout').addEventListener('submit',async e=>{
