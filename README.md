@@ -14,4 +14,4 @@ Projeto estático fictício em HTML, CSS e JavaScript puro.
 - assets/menu.png: fotos geradas para fins ilustrativos, em grade 3 × 3.
 - index.html: textos e estrutura.
 
-O botão Configurar WhatsApp permite testar outro número apenas no navegador atual. Para definir o número de todos os visitantes, edite config.js e publique novamente. A taxa fictícia definida é R$ 5,00, retirada grátis. O carrinho persiste localmente. O pedido é preparado no WhatsApp; o cliente revisa e envia manualmente. Não há backend, registro central de pedidos ou pagamento online.
+Para definir o número de todos os visitantes, edite config.js e publique novamente. Se nenhum telefone estiver configurado, a finalização permite informar um número de teste apenas no navegador atual. A taxa fictícia definida é R$ 5,00, retirada grátis. O carrinho persiste localmente. O pedido é preparado no WhatsApp; o cliente revisa e envia manualmente. Não há backend, registro central de pedidos ou pagamento online.
