@@ -26,6 +26,57 @@ let category='Todos',selected=null,qty=1,toastTimer;
 const pos=id=>window.BRASA_IMAGES.position(products.find(p=>p.id===id));
 const esc=value=>String(value??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2700)}
+// Destaques são os mesmos produtos ativos recebidos pelo cardápio.
+const carouselMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+const carouselInterval=5500;
+let featuredProducts=[],featuredIndex=0,carouselPaused=carouselMotion.matches,carouselHovered=false,carouselTimer=null,carouselTouch=null;
+function carouselState(){
+  const button=$('carouselToggle');
+  button.textContent=carouselPaused?'▶':'Ⅱ';
+  button.setAttribute('aria-label',carouselPaused?'Reproduzir carrossel':'Pausar carrossel');
+}
+function renderCarousel(direction='next',announce=false){
+  const stage=$('carouselStage'),controls=$('carouselControls');
+  if(!featuredProducts.length){stage.innerHTML='<p class="carousel-empty">Nenhum produto disponível no momento.</p>';controls.hidden=true;return}
+  featuredIndex=(featuredIndex+featuredProducts.length)%featuredProducts.length;
+  const p=featuredProducts[featuredIndex];
+  const photo=window.BRASA_IMAGES.markup(p).replace('loading="lazy"','loading="eager"');
+  stage.innerHTML='<article class="carousel-slide '+(direction==='prev'?'carousel-from-left':'carousel-from-right')+'" aria-label="Produto '+(featuredIndex+1)+' de '+featuredProducts.length+'"><div class="product-photo carousel-photo" style="--pos:'+window.BRASA_IMAGES.position(p)+'" role="img" aria-label="'+esc(p.name)+'">'+photo+'</div><div class="carousel-info"><span class="carousel-category">'+esc(p.category)+'</span><h2>'+esc(p.name)+'</h2><strong class="price">'+money(p.price)+'</strong><button type="button" class="carousel-view" data-featured-product="'+p.id+'">Ver produto <span aria-hidden="true">→</span></button></div></article>';
+  $('carouselCount').textContent=(featuredIndex+1)+' / '+featuredProducts.length;
+  $('carouselProgress').style.width=((featuredIndex+1)/featuredProducts.length*100)+'%';
+  controls.hidden=featuredProducts.length<2;
+  carouselState();
+  if(announce)$('carouselAnnouncement').textContent=p.name+', '+money(p.price)+', produto '+(featuredIndex+1)+' de '+featuredProducts.length;
+}
+function restartCarousel(){
+  clearInterval(carouselTimer);carouselTimer=null;
+  if(carouselPaused||featuredProducts.length<2)return;
+  carouselTimer=setInterval(()=>{
+    if(carouselHovered||document.hidden||document.querySelector('dialog[open]')||$('heroCarousel').contains(document.activeElement))return;
+    featuredIndex++;renderCarousel();
+  },carouselInterval);
+}
+function syncCarousel(){
+  const previous=featuredProducts[featuredIndex]?.id;
+  featuredProducts=products.filter(p=>p&&Number.isInteger(p.id));
+  const current=featuredProducts.findIndex(p=>p.id===previous);
+  featuredIndex=current<0?0:current;
+  renderCarousel();restartCarousel();
+}
+function stepCarousel(delta){
+  if(featuredProducts.length<2)return;
+  featuredIndex+=delta;renderCarousel(delta<0?'prev':'next',true);restartCarousel();
+}
+$('carouselPrev').onclick=()=>stepCarousel(-1);
+$('carouselNext').onclick=()=>stepCarousel(1);
+$('carouselToggle').onclick=()=>{carouselPaused=!carouselPaused;carouselState();restartCarousel()};
+$('heroCarousel').addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')carouselHovered=true});
+$('heroCarousel').addEventListener('pointerleave',()=>{carouselHovered=false;restartCarousel()});
+$('carouselStage').addEventListener('click',e=>{const b=e.target.closest('[data-featured-product]');if(b)openProduct(Number(b.dataset.featuredProduct))});
+$('carouselStage').addEventListener('touchstart',e=>{carouselTouch=e.changedTouches[0]?.clientX??null},{passive:true});
+$('carouselStage').addEventListener('touchend',e=>{if(carouselTouch===null)return;const delta=(e.changedTouches[0]?.clientX??carouselTouch)-carouselTouch;carouselTouch=null;if(Math.abs(delta)>55)stepCarousel(delta>0?-1:1)},{passive:true});
+$('carouselStage').addEventListener('touchcancel',()=>{carouselTouch=null});
+carouselMotion.addEventListener?.('change',e=>{carouselPaused=e.matches;carouselState();restartCarousel()});
 function renderTabs(){const categories=availableCategories();if(!categories.includes(category))category='Todos';$('tabs').innerHTML=categories.map(c=>'<button class="tab '+(c===category?'active':'')+'" data-category="'+esc(c)+'" aria-pressed="'+(c===category)+'">'+(Object.hasOwn(categoryIcons,c)?categoryIcons[c]:'🍽️')+' '+esc(c)+'</button>').join('')}
 function renderProducts(){const search=$('search').value.trim().toLocaleLowerCase('pt-BR');const list=products.filter(p=>(category==='Todos'||category===p.category)&&(p.name+' '+p.description).toLocaleLowerCase('pt-BR').includes(search));$('products').innerHTML=list.length?list.map(p=>'<article class="product"><div class="product-photo" style="--pos:'+pos(p.id)+'" role="img" aria-label="'+esc(p.name)+'">'+window.BRASA_IMAGES.markup(p)+(p.tag?'<span class="tag">'+esc(p.tag)+'</span>':'')+'</div><div class="product-info"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><div class="product-bottom"><span class="price">'+money(p.price)+'</span><button class="add" data-product="'+p.id+'">+ Adicionar</button></div></div></article>').join(''):'<div class="empty">Nenhum produto encontrado. Tente outra busca.</div>'}
 $('tabs').addEventListener('click',e=>{const button=e.target.closest('[data-category]');if(button){category=button.dataset.category;renderTabs();renderProducts()}});
@@ -76,7 +127,7 @@ async function fetchCatalog(initial=false){
     cart=cart.filter(item=>products.some(p=>p.id===item.id)).map(item=>({...item,extras:['Hambúrgueres','Combos'].includes(products.find(p=>p.id===item.id).category)?item.extras.filter(id=>extras[id]):[]}));
     if(initialCount!==count())toast('Alguns produtos ficaram indisponíveis e foram removidos do pedido.');
     $('shopStatus').hidden=shopOpen;$('shopStatus').textContent='Loja fechada no momento';
-    backendAvailable=true;renderTabs();renderProducts();persist();return true;
+    backendAvailable=true;renderTabs();renderProducts();syncCarousel();persist();return true;
   }catch{backendAvailable=false;return false}finally{loadingCatalog=false}
 }
 $('checkout').addEventListener('submit',async e=>{
@@ -107,4 +158,4 @@ $('checkout').addEventListener('submit',async e=>{
   }catch{checkoutError('Não foi possível confirmar o pedido. Seu carrinho foi mantido. Tente novamente.')}finally{submitting=false;fields.forEach(el=>el.disabled=false);button.disabled=false;button.textContent='Confirmar pedido';renderSummary()}
 });
 fetchCatalog(true);
-renderTabs();renderProducts();renderCart();
+renderTabs();renderProducts();renderCart();syncCarousel();
